@@ -24,10 +24,9 @@ function roundRect(ctx: Ctx, x: number, y: number, w: number, h: number, r: numb
 
 function setSpacing(ctx: Ctx, px: number) {
   try {
-    // 일부 브라우저(구형 사파리)에는 없는 속성이라 조용히 넘어간다
     ;(ctx as unknown as { letterSpacing: string }).letterSpacing = `${px}px`
   } catch {
-    /* noop */
+    /* 구형 브라우저는 무시 */
   }
 }
 
@@ -49,6 +48,8 @@ function wrap(ctx: Ctx, text: string, maxWidth: number): string[] {
 }
 
 interface Section {
+  /** 이 섹션 위에 들어갈 여백 */
+  gap: number
   height: number
   draw: (top: number) => void
 }
@@ -65,15 +66,15 @@ export function drawResultCard(ctx: Ctx, character: Character, siteLabel: string
   ctx.fillStyle = '#08080f'
   ctx.fillRect(0, 0, W, H)
 
-  const glowTop = ctx.createRadialGradient(W * 0.28, H * 0.16, 0, W * 0.28, H * 0.16, W * 0.9)
-  glowTop.addColorStop(0, hexAlpha(c1, 0.5))
-  glowTop.addColorStop(0.55, hexAlpha(c1, 0.12))
+  const glowTop = ctx.createRadialGradient(W * 0.3, H * 0.14, 0, W * 0.3, H * 0.14, W * 0.95)
+  glowTop.addColorStop(0, hexAlpha(c1, 0.52))
+  glowTop.addColorStop(0.5, hexAlpha(c1, 0.14))
   glowTop.addColorStop(1, 'rgba(8,8,15,0)')
   ctx.fillStyle = glowTop
   ctx.fillRect(0, 0, W, H)
 
-  const glowBottom = ctx.createRadialGradient(W * 0.85, H * 0.92, 0, W * 0.85, H * 0.92, W * 0.8)
-  glowBottom.addColorStop(0, hexAlpha(c2, 0.34))
+  const glowBottom = ctx.createRadialGradient(W * 0.86, H * 0.94, 0, W * 0.86, H * 0.94, W * 0.85)
+  glowBottom.addColorStop(0, hexAlpha(c2, 0.3))
   glowBottom.addColorStop(1, 'rgba(8,8,15,0)')
   ctx.fillStyle = glowBottom
   ctx.fillRect(0, 0, W, H)
@@ -83,19 +84,18 @@ export function drawResultCard(ctx: Ctx, character: Character, siteLabel: string
   roundRect(ctx, 30, 30, W - 60, H - 60, 56)
   ctx.stroke()
 
-  // ── 섹션 준비 ─────────────────────────────────────────
+  const sections: Section[] = []
   ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'
 
-  const sections: Section[] = []
-
   // 1) 상단 라벨
   sections.push({
+    gap: 0,
     height: 34,
     draw: (top) => {
       ctx.font = `700 27px ${FONT}`
-      setSpacing(ctx, 6)
-      ctx.fillStyle = 'rgba(255,255,255,0.52)'
+      setSpacing(ctx, 7)
+      ctx.fillStyle = 'rgba(255,255,255,0.55)'
       ctx.textAlign = 'center'
       ctx.fillText('2026 연말 결산', W / 2, top + 26)
       setSpacing(ctx, 0)
@@ -104,12 +104,13 @@ export function drawResultCard(ctx: Ctx, character: Character, siteLabel: string
 
   // 2) 이모지
   sections.push({
-    height: 214,
+    gap: 30,
+    height: 186,
     draw: (top) => {
-      ctx.font = `190px ${EMOJI_FONT}`
+      ctx.font = `170px ${EMOJI_FONT}`
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.fillText(character.emoji, W / 2, top + 110)
+      ctx.fillText(character.emoji, W / 2, top + 96)
       ctx.textBaseline = 'alphabetic'
     },
   })
@@ -117,98 +118,103 @@ export function drawResultCard(ctx: Ctx, character: Character, siteLabel: string
   // 3) 등급 칩
   const chipText = `${character.tier} · 2027 생존확률 ${character.survival}%`
   sections.push({
-    height: 60,
+    gap: 24,
+    height: 56,
     draw: (top) => {
-      ctx.font = `800 27px ${FONT}`
-      const textW = ctx.measureText(chipText).width
-      const chipW = textW + 70
-      const chipH = 54
+      ctx.font = `800 28px ${FONT}`
+      const chipW = ctx.measureText(chipText).width + 76
+      const chipH = 58
       const x = W / 2 - chipW / 2
-      const y = top + 2
-      const grad = ctx.createLinearGradient(x, y, x + chipW, y + chipH)
+      const grad = ctx.createLinearGradient(x, top, x + chipW, top + chipH)
       grad.addColorStop(0, c1)
       grad.addColorStop(1, c2)
       ctx.save()
-      ctx.shadowColor = hexAlpha(c1, 0.55)
-      ctx.shadowBlur = 34
+      ctx.shadowColor = hexAlpha(c1, 0.5)
+      ctx.shadowBlur = 36
       ctx.fillStyle = grad
-      roundRect(ctx, x, y, chipW, chipH, 27)
+      roundRect(ctx, x, top, chipW, chipH, 29)
       ctx.fill()
       ctx.restore()
       ctx.fillStyle = '#0b0b14'
       ctx.textAlign = 'center'
-      ctx.fillText(chipText, W / 2, y + 37)
+      ctx.fillText(chipText, W / 2, top + 40)
     },
   })
 
   // 4) 캐릭터 이름
-  const titleFont = 74
+  const titleFont = 68
+  const titleGap = 12
   ctx.font = `800 ${titleFont}px ${FONT}`
-  const titleLines = wrap(ctx, character.title, W - 190)
+  const titleLines = wrap(ctx, character.title, W - 170)
   sections.push({
-    height: titleLines.length * (titleFont + 14) + 8,
+    gap: 40,
+    height: titleLines.length * (titleFont + titleGap),
     draw: (top) => {
       ctx.font = `800 ${titleFont}px ${FONT}`
-      ctx.fillStyle = '#f8f8fd'
+      ctx.fillStyle = '#f9f9fe'
       ctx.textAlign = 'center'
       titleLines.forEach((line, i) => {
-        ctx.fillText(line, W / 2, top + titleFont + i * (titleFont + 14))
+        ctx.fillText(line, W / 2, top + titleFont - 6 + i * (titleFont + titleGap))
       })
     },
   })
 
   // 5) 한 줄 요약
-  ctx.font = `400 33px ${FONT}`
-  const summaryLines = wrap(ctx, character.summary, W - 220)
+  ctx.font = `400 32px ${FONT}`
+  const summaryLines = wrap(ctx, character.summary, W - 210)
   sections.push({
-    height: summaryLines.length * 48 + 18,
+    gap: 22,
+    height: summaryLines.length * 46,
     draw: (top) => {
-      ctx.font = `400 33px ${FONT}`
-      ctx.fillStyle = 'rgba(255,255,255,0.72)'
+      ctx.font = `400 32px ${FONT}`
+      ctx.fillStyle = 'rgba(255,255,255,0.7)'
       ctx.textAlign = 'center'
       summaryLines.forEach((line, i) => {
-        ctx.fillText(line, W / 2, top + 30 + i * 48)
+        ctx.fillText(line, W / 2, top + 32 + i * 46)
       })
     },
   })
 
   // 6) 특성 3개
-  ctx.font = `500 32px ${FONT}`
+  ctx.font = `600 34px ${FONT}`
   const traitLines = character.traits.map((t) => wrap(ctx, t, W - 300))
-  const traitRowHeights = traitLines.map((l) => l.length * 46)
+  const traitHeights = traitLines.map((l) => l.length * 48)
   sections.push({
-    height: traitRowHeights.reduce((a, b) => a + b, 0) + (character.traits.length - 1) * 18 + 10,
+    gap: 56,
+    height:
+      traitHeights.reduce((a, b) => a + b, 0) + (character.traits.length - 1) * 22,
     draw: (top) => {
       ctx.textAlign = 'left'
       let y = top + 8
       character.traits.forEach((_, i) => {
-        // 점
         ctx.fillStyle = c2
         ctx.beginPath()
-        ctx.arc(120, y - 11, 7, 0, Math.PI * 2)
+        ctx.arc(110, y - 12, 8, 0, Math.PI * 2)
         ctx.fill()
-        ctx.font = `500 32px ${FONT}`
-        ctx.fillStyle = 'rgba(255,255,255,0.92)'
+
+        ctx.font = `600 34px ${FONT}`
+        ctx.fillStyle = 'rgba(255,255,255,0.94)'
         traitLines[i].forEach((line, li) => {
-          ctx.fillText(line, 152, y + li * 46)
+          ctx.fillText(line, 148, y + li * 48)
         })
-        y += traitRowHeights[i] + 18
+        y += traitHeights[i] + 22
       })
       ctx.textAlign = 'center'
     },
   })
 
   // 7) 생존 팁 박스
-  ctx.font = `400 31px ${FONT}`
-  const tipLines = wrap(ctx, character.tip, W - 260)
-  const boxH = 56 + tipLines.length * 45
+  ctx.font = `400 32px ${FONT}`
+  const tipLines = wrap(ctx, character.tip, W - 300)
+  const boxH = 78 + tipLines.length * 44
   sections.push({
-    height: boxH + 26,
+    gap: 56,
+    height: boxH,
     draw: (top) => {
-      const x = 78
-      const w = W - 156
-      ctx.fillStyle = 'rgba(255,255,255,0.055)'
-      ctx.strokeStyle = 'rgba(255,255,255,0.10)'
+      const x = 74
+      const w = W - 148
+      ctx.fillStyle = 'rgba(255,255,255,0.06)'
+      ctx.strokeStyle = 'rgba(255,255,255,0.11)'
       ctx.lineWidth = 2
       roundRect(ctx, x, top, w, boxH, 30)
       ctx.fill()
@@ -218,13 +224,13 @@ export function drawResultCard(ctx: Ctx, character: Character, siteLabel: string
       ctx.font = `800 23px ${FONT}`
       setSpacing(ctx, 2)
       ctx.fillStyle = c2
-      ctx.fillText('2027 생존 팁', x + 42, top + 44)
+      ctx.fillText('2027 생존 팁', x + 40, top + 46)
       setSpacing(ctx, 0)
 
-      ctx.font = `400 31px ${FONT}`
+      ctx.font = `400 32px ${FONT}`
       ctx.fillStyle = 'rgba(255,255,255,0.94)'
       tipLines.forEach((line, i) => {
-        ctx.fillText(line, x + 42, top + 92 + i * 45)
+        ctx.fillText(line, x + 40, top + 94 + i * 44)
       })
       ctx.textAlign = 'center'
     },
@@ -232,24 +238,25 @@ export function drawResultCard(ctx: Ctx, character: Character, siteLabel: string
 
   // 8) 궁합
   sections.push({
-    height: 118,
+    gap: 48,
+    height: 104,
     draw: (top) => {
       const rows: Array<[string, string, Character]> = [
         ['찰떡궁합', c2, best],
-        ['상극', 'rgba(255,255,255,0.45)', worst],
+        ['상극', 'rgba(255,255,255,0.42)', worst],
       ]
       ctx.textAlign = 'left'
       rows.forEach(([label, color, who], i) => {
-        const y = top + 34 + i * 52
-        ctx.font = `700 26px ${FONT}`
+        const y = top + 32 + i * 52
+        ctx.font = `700 25px ${FONT}`
         ctx.fillStyle = color
-        ctx.fillText(label, 96, y)
-        ctx.font = `400 27px ${EMOJI_FONT}`
+        ctx.fillText(label, 92, y)
+        ctx.font = `400 26px ${EMOJI_FONT}`
         ctx.fillStyle = '#fff'
-        ctx.fillText(who.emoji, 236, y)
-        ctx.font = `600 29px ${FONT}`
-        ctx.fillStyle = 'rgba(255,255,255,0.9)'
-        ctx.fillText(who.title, 288, y)
+        ctx.fillText(who.emoji, 226, y)
+        ctx.font = `600 30px ${FONT}`
+        ctx.fillStyle = 'rgba(255,255,255,0.92)'
+        ctx.fillText(who.title, 274, y)
       })
       ctx.textAlign = 'center'
     },
@@ -257,22 +264,28 @@ export function drawResultCard(ctx: Ctx, character: Character, siteLabel: string
 
   // 9) 푸터
   sections.push({
-    height: 54,
+    gap: 46,
+    height: 40,
     draw: (top) => {
       ctx.font = `500 24px ${FONT}`
       ctx.fillStyle = 'rgba(255,255,255,0.42)'
       ctx.textAlign = 'center'
-      ctx.fillText(siteLabel, W / 2, top + 30)
+      ctx.fillText(siteLabel, W / 2, top + 26)
     },
   })
 
-  // ── 세로 중앙 정렬해서 그리기 ─────────────────────────
-  const total = sections.reduce((sum, s) => sum + s.height, 0)
-  let y = Math.max(58, (H - total) / 2)
-  for (const section of sections) {
+  // ── 세로 배치: 남는 공간을 섹션 사이 여백으로 고르게 나눈다 ──
+  const contentH = sections.reduce((sum, s) => sum + s.height, 0)
+  const baseGap = sections.reduce((sum, s) => sum + s.gap, 0)
+  const spare = H - 120 - contentH - baseGap
+  const extra = spare > 0 ? spare / (sections.length - 1) : 0
+
+  let y = 60 + (spare > 0 ? 0 : spare)
+  sections.forEach((section, i) => {
+    y += section.gap + (i === 0 ? 0 : extra)
     section.draw(y)
     y += section.height
-  }
+  })
 }
 
 function hexAlpha(hex: string, alpha: number) {

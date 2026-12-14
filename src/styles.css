@@ -59,9 +59,22 @@ a:focus-visible {
 .shell {
   width: 100%;
   max-width: 480px;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   padding: calc(env(safe-area-inset-top) + 10px) 22px calc(env(safe-area-inset-bottom) + 22px);
+}
+
+/* 데스크톱에서 세로로 늘어져 보이지 않게, 휴대폰 비율로 가운데 정렬 */
+@media (min-height: 900px) {
+  .app {
+    align-items: center;
+    padding: 26px 0;
+  }
+
+  .shell {
+    min-height: 820px;
+  }
 }
 
 .screen {
