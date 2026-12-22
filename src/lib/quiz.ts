@@ -54,20 +54,6 @@ export function pickCharacter(answers: number[]): Character {
   return CHARACTER_MAP[winner]
 }
 
-/** 참여자 수 (서버 없이 그럴듯하게: 고정 시드 + 날짜에 따른 증가 + 이 기기에서 한 횟수) */
-export function participantCount(): number {
-  const BASE = 21_480
-  const LAUNCH = Date.UTC(2026, 11, 15) // 2026-12-15
-  const days = Math.max(0, Math.floor((Date.now() - LAUNCH) / 86_400_000))
-  let localRuns = 0
-  try {
-    localRuns = Number(localStorage.getItem('y2027.runs') ?? 0) || 0
-  } catch {
-    localRuns = 0
-  }
-  return BASE + days * 137 + localRuns
-}
-
 export function recordRun() {
   try {
     const prev = Number(localStorage.getItem('y2027.runs') ?? 0) || 0

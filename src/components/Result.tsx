@@ -10,12 +10,37 @@ interface Props {
   onShowAll: () => void
 }
 
+/** T2 검수용: 후원 버튼 미리보기 노출·클릭을 이 기기의 테스트 집계에만 남긴다 (실제 유입과 분리) */
+const PREVIEW_STORE_KEY = 'y2027.preview'
+
+type PreviewAgg = { supportImpressions: number; supportClicks: number }
+
+function bumpPreviewAgg(field: keyof PreviewAgg) {
+  try {
+    const prev = JSON.parse(localStorage.getItem(PREVIEW_STORE_KEY) ?? '{}') as Partial<PreviewAgg>
+    const next: PreviewAgg = {
+      supportImpressions: Number(prev.supportImpressions ?? 0) || 0,
+      supportClicks: Number(prev.supportClicks ?? 0) || 0,
+    }
+    next[field] += 1
+    localStorage.setItem(PREVIEW_STORE_KEY, JSON.stringify(next))
+  } catch {
+    /* 저장 안 되면 그냥 넘어감 */
+  }
+}
+
 export default function Result({ character, onRetake, onShowAll }: Props) {
   const [busy, setBusy] = useState<'card' | 'share' | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+  const [previewClicked, setPreviewClicked] = useState(false)
 
   const best = CHARACTER_MAP[character.best]
   const worst = CHARACTER_MAP[character.worst]
+  const previewMode = !MONETIZATION.donationUrl && MONETIZATION.supportPreview
+
+  useEffect(() => {
+    if (previewMode) bumpPreviewAgg('supportImpressions')
+  }, [previewMode])
 
   useEffect(() => {
     if (!toast) return
@@ -136,7 +161,7 @@ export default function Result({ character, onRetake, onShowAll }: Props) {
       {/* 광고 자리: src/config.ts 에 IDs를 넣으면 여기에 배너가 뜬다 */}
       <AdBannerSlot />
 
-      {MONETIZATION.donationUrl && (
+      {MONETIZATION.donationUrl ? (
         <a
           className="support-btn"
           href={MONETIZATION.donationUrl}
@@ -145,6 +170,27 @@ export default function Result({ character, onRetake, onShowAll }: Props) {
         >
           {MONETIZATION.donationLabel}
         </a>
+      ) : (
+        previewMode && (
+          <>
+            <button
+              type="button"
+              className="support-btn support-btn--preview"
+              onClick={() => {
+                bumpPreviewAgg('supportClicks')
+                setPreviewClicked(true)
+                setToast(MONETIZATION.previewNotice)
+              }}
+            >
+              {MONETIZATION.donationLabel}
+            </button>
+            {previewClicked && (
+              <p className="support-note" role="status">
+                {MONETIZATION.previewNotice}
+              </p>
+            )}
+          </>
+        )
       )}
 
       <footer className="result-foot">

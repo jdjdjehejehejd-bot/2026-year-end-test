@@ -1,13 +1,12 @@
 import { CHARACTERS, type Character } from '../data/characters'
 
 interface Props {
-  participants: number
   friend: Character | null
   onStart: () => void
   onShowAll: () => void
 }
 
-export default function Landing({ participants, friend, onStart, onShowAll }: Props) {
+export default function Landing({ friend, onStart, onShowAll }: Props) {
   return (
     <div className="screen landing">
       <div className="landing-top">
@@ -47,10 +46,6 @@ export default function Landing({ participants, friend, onStart, onShowAll }: Pr
               {c.emoji}
             </span>
           ))}
-        </div>
-        <div className="count">
-          <span className="live-dot" />
-          지금까지 <b>{participants.toLocaleString('ko-KR')}</b>명 참여
         </div>
       </div>
 

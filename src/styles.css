@@ -690,6 +690,20 @@ a:focus-visible {
   font-weight: 600;
   text-decoration: none;
   text-align: center;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.support-btn:active {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.support-note {
+  margin: 8px auto 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: #e9e9f4;
 }
 
 .result-foot {

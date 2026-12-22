@@ -34,4 +34,14 @@ export const MONETIZATION = {
    */
   donationUrl: '',
   donationLabel: '제작자 응원하기 ☕',
+
+  /**
+   * 5) 후원 버튼 미리보기 (2026-12-22 T2 검수용)
+   *    donationUrl이 비어 있을 때 true면 결과 화면 하단에 '제작자 응원하기' 버튼을
+   *    보여 주되, 누르면 결제 페이지 대신 화면 안에 미리보기 안내 문구만 표시한다.
+   *    노출·클릭은 이 기기의 테스트용 집계(localStorage 'y2027.preview')에만 남고
+   *    실제 유입·후원 집계와 섞이지 않는다. 실제 후원 링크는 donationUrl에 넣는다.
+   */
+  supportPreview: true,
+  previewNotice: '미리보기: 결제는 진행되지 않아요',
 }
